@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Панель управления{% endblock %}
+{% block content %}
+<div style="background: #fffbeb; border: 1px solid #fef3c7; padding: 12px; border-radius: 8px; margin-bottom: 16px; text-align: center;">
+    <p style="font-size: 0.85rem; color: #92400e;">⚙️ <strong>Панель администратора</strong><br>Код опроса: {{ poll.code }}</p>
+</div>
+
+<h2 style="font-size: 1.1rem; margin-bottom: 12px;">Управление опросом</h2>
+
+<!-- Закрыть / Открыть -->
+<form method="POST" style="margin-bottom: 12px;">
+    <input type="hidden" name="action" value="toggle_close">
+    <input type="hidden" name="key" value="{{ poll.admin_key }}">
+    {% if poll.is_closed %}
+        <button type="submit" class="btn" style="background-color: #16a34a;">Открыть голосование снова</button>
+    {% else %}
+        <button type="submit" class="btn btn-danger">Закрыть голосование</button>
+    {% endif %}
+</form>
+
+<!-- Редактирование (доступно только если 0 голосов) -->
+<hr style="margin: 16px 0; border: none; border-top: 1px solid var(--border);">
+<h3 style="font-size: 1rem; margin-bottom: 8px;">Редактирование</h3>
+{% if total_votes > 0 %}
+    <p style="font-size: 0.85rem; color: var(--danger); margin-bottom: 12px;">Редактирование заблокировано, так как уже отдан(о) {{ total_votes }} голос(ов).</p>
+{% else %}
+    <form method="POST">
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="key" value="{{ poll.admin_key }}">
+        
+        <div class="form-group">
+            <label>Вопрос:</label>
+            <textarea name="question" rows="2" required>{{ poll.question }}</textarea>
+        </div>
+
+        <div class="form-group">
+            <label>Варианты (от 2 до 10):</label>
+            {% for opt in options %}
+                <div class="option-row">
+                    <input type="text" name="options[]" value="{{ opt.option_text }}" required>
+                </div>
+            {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-secondary">Сохранить изменения</button>
+    </form>
+{% endif %}
+
+<!-- Удаление -->
+<hr style="margin: 16px 0; border: none; border-top: 1px solid var(--border);">
+<form method="POST" onsubmit="return confirm('Вы уверены, что хотите полностью удалить этот опрос?');">
+    <input type="hidden" name="action" value="delete">
+    <input type="hidden" name="key" value="{{ poll.admin_key }}">
+    <button type="submit" class="btn btn-danger">Удалить опрос навсегда</button>
+</form>
+
+<div style="margin-top: 16px; text-align: center;">
+    <a href="{{ url_for('results_page', code=poll.code) }}" class="btn btn-secondary">Посмотреть результаты</a>
+</div>
+{% endblock %}

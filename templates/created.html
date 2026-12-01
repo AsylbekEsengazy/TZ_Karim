@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Опрос создан{% endblock %}
+{% block content %}
+<div style="text-align: center; margin-bottom: 16px;">
+    <h2 style="font-size: 1.2rem; color: #166534; margin-bottom: 8px;">🎉 Опрос успешно создан!</h2>
+    <p style="font-size: 0.9rem; color: var(--text-muted);">Код опроса: <strong style="color: var(--text-main); font-size: 1.1rem;">{{ poll.code }}</strong></p>
+</div>
+
+<!-- Блок быстрой отправки в мессенджеры -->
+<div class="form-group" style="margin-bottom: 20px;">
+    <label>Быстро поделиться:</label>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
+        <a href="https://t.me/share/url?url={{ vote_url }}&text=Голосуйте%20в%20моем%20опросе!" target="_blank" class="btn" style="background-color: #229ed9; margin-top: 0; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; gap: 6px;">
+            💬 Telegram
+        </a>
+        <a href="https://api.whatsapp.com/send?text=Голосуйте%20в%20моем%20опросе:%20{{ vote_url }}" target="_blank" class="btn" style="background-color: #25d366; margin-top: 0; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; gap: 6px;">
+            📞 WhatsApp
+        </a>
+    </div>
+    {% if supports_share %}
+    <button type="button" class="btn btn-secondary" id="native-share-btn" style="margin-top: 8px;">📤 Поделиться через устройство</button>
+    {% endif %}
+</div>
+
+<div class="form-group">
+    <label>Ссылка для голосования:</label>
+    <div class="link-box" id="vote-link">{{ vote_url }}</div>
+    <button type="button" class="btn btn-secondary" onclick="copyText('vote-link', this)">Скопировать ссылку голосования</button>
+</div>
+
+<div class="form-group" style="margin-top: 16px;">
+    <label style="color: var(--danger);">Ссылка администратора (сохраните её!):</label>
+    <div class="link-box" id="manage-link">{{ manage_url }}</div>
+    <button type="button" class="btn btn-secondary" onclick="copyText('manage-link', this)">Скопировать ссылку управления</button>
+</div>
+
+<div style="margin-top: 24px; display: flex; flex-direction: column; gap: 8px;">
+    <a href="{{ vote_url }}" class="btn">Перейти к голосованию</a>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">На главную</a>
+</div>
+
+<script>
+    function copyText(elementId, btn) {
+        const text = document.getElementById(elementId).innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            const originalText = btn.innerText;
+            btn.innerText = '✅ Скопировано!';
+            setTimeout(() => btn.innerText = originalText, 2000);
+        });
+    }
+
+    const nativeShareBtn = document.getElementById('native-share-btn');
+    if (nativeShareBtn) {
+        nativeShareBtn.addEventListener('click', async () => {
+            try {
+                await navigator.share({
+                    title: 'Голосование онлайн',
+                    text: 'Примите участие в опросе!',
+                    url: '{{ vote_url }}'
+                });
+            } catch (err) {
+                console.log('Поделиться не удалось', err);
+            }
+        });
+    }
+</script>
+{% endblock %}
