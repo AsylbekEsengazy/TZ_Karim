@@ -18,7 +18,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app = Flask(
     __name__,
     template_folder=os.path.join(BASE_DIR, "../templates"),
-    static_folder=os.path.join(BASE_DIR, "../static")
+    static_folder=os.path.join(BASE_DIR, "../static"),
+    static_url_path="/static"
 )
 app.secret_key = os.getenv("SECRET_KEY", "dev-secret-key-change-in-production")
 
@@ -49,7 +50,6 @@ def init_db():
                         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                     );
                 """)
-                # Автоматически добавляем колонку, если таблица уже существовала
                 cur.execute("""
                     ALTER TABLE polls ADD COLUMN IF NOT EXISTS allow_multiple BOOLEAN DEFAULT FALSE;
                 """)
@@ -70,9 +70,18 @@ def init_db():
                         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                     );
                 """)
-                # Меняем уникальное ограничение, чтобы можно было голосовать за несколько вариантов с одним токеном
                 cur.execute("""
-                    DO $$ BEGIN BEGIN ALTER TABLE votes DROP CONSTRAINT IF EXISTS votes_poll_id_voter_token_key; EXCEPTION WHEN undefined_object THEN END; BEGIN ALTER TABLE votes ADD CONSTRAINT votes_poll_id_voter_token_option_key UNIQUE (poll_id, voter_token, option_id); EXCEPTION WHEN duplicate_table OR duplicate_object THEN END; END $$;
+                    DO $$ 
+                    BEGIN
+                        BEGIN
+                            ALTER TABLE votes DROP CONSTRAINT IF EXISTS votes_poll_id_voter_token_key;
+                        EXCEPTION WHEN undefined_object THEN
+                        END;
+                        BEGIN
+                            ALTER TABLE votes ADD CONSTRAINT votes_poll_id_voter_token_option_key UNIQUE (poll_id, voter_token, option_id);
+                        EXCEPTION WHEN duplicate_table OR duplicate_object THEN
+                        END;
+                    END $$;
                 """)
     finally:
         conn.close()
